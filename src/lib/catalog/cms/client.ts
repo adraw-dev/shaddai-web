@@ -39,13 +39,18 @@ async function fetchDocuments(): Promise<CmsDocument<unknown>[]> {
     throw new Error(`No se pudo conectar con el CMS en ${cmsUrl} (¿está encendido?).`, { cause: error });
   }
   if (!response.ok) {
+    // El CMS explica el fallo en `{ error }` (p. ej. 503 = le falta JWT_SECRET o la base de datos).
+    const detail = await response
+      .json()
+      .then((body: { error?: unknown }) => (typeof body?.error === "string" ? ` CMS: «${body.error}»` : ""))
+      .catch(() => "");
     const hint =
       response.status === 401
         ? " Revise CMS_API_TOKEN (debe ser un JWT vigente, no revocado)."
         : response.status === 403 || response.status === 404
           ? ` ¿El token es del sitio «${cmsSite}» y tiene alcance de lectura?`
           : "";
-    throw new Error(`El CMS respondió ${response.status} en ${path}.${hint}`);
+    throw new Error(`El CMS respondió ${response.status} en ${path}.${detail}${hint}`);
   }
   return response.json() as Promise<CmsDocument<unknown>[]>;
 }

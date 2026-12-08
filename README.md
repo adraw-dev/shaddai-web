@@ -1,61 +1,122 @@
-# Shaddai Colombia — nueva web
+<div align="center">
 
-Sitio estático (Next.js App Router + TypeScript + Tailwind CSS v4). La guía de diseño, arquitectura y roadmap está en [`docs/PLAN_DESARROLLO.md`](docs/PLAN_DESARROLLO.md); las reglas para agentes de código, en [`AGENTS.md`](AGENTS.md).
+<img src="public/images/brand/shaddai-logo-400.png" alt="Logo de Shaddai Colombia" width="128" />
 
-**Estado:** Fase 1 (configuración y estructura base) — ver el plan, sección 13.
+# Shaddai Colombia
 
-## Requisitos
+**Insumos para bebidas de café, pensados para el centro de negocios.**
 
-- Node.js 22 o superior (`.nvmrc`), npm.
+La nueva web de Shaddai Colombia, distribuidor de Medellín: presenta sus líneas de producto y canales, y lleva al dueño de un negocio a cotizar por WhatsApp o formulario.
 
-## Puesta en marcha
+<br />
+
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white)
+
+![Strapi](https://img.shields.io/badge/Strapi-4945FF?style=flat-square&logo=strapi&logoColor=white)
+![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=flat-square&logo=eslint&logoColor=white)
+
+</div>
+
+---
+
+## Qué es
+
+Un sitio **100 % estático** que reemplaza de forma progresiva al WordPress actual de Shaddai. Está escrito para que un dueño de negocio entienda en segundos qué vende Shaddai, si atiende su tipo de negocio y cómo cotizar. El catálogo se genera en el build desde Strapi o desde un CMS experimental.
+
+## Módulos
+
+| | Módulo | Qué hace |
+|:-:|---|---|
+| 🏠 | **Landing** (`/`) | Empresa, líneas Lattes, Café y Capuccinos, canales, propuesta de valor, historia y llamada a cotizar. |
+| ✉️ | **Contáctenos** (`/contactenos/`) | Formulario, datos de contacto, horarios, ubicación y acceso a WhatsApp. |
+| 📦 | **Catálogo** (`/productos/`) | Productos y categorías leídos del CMS en el build. Solo existe si `CATALOG_SOURCE` no es `static`. |
+| 🗂️ | **CMS** (`cms/`) | Proyecto Strapi 5 aparte, con la carga inicial de 78 productos. |
+
+Además: botón flotante de WhatsApp, página 404, `sitemap` y `robots`, y animación que respeta `prefers-reduced-motion`.
+
+## Stack
+
+| Capa | Herramientas |
+|---|---|
+| Aplicación | Next.js 16 (App Router, Turbopack) · React 19 · TypeScript |
+| Interfaz | Tailwind CSS v4 (`@tailwindcss/turbopack`) · CSS + `IntersectionObserver` para el movimiento |
+| Contenido | `src/content/` · Strapi 5 (SQLite en local, PostgreSQL en Render) |
+| Calidad | ESLint · `tsc --noEmit` |
+| Despliegue | Vercel · Cloudflare Pages · Render (solo Strapi) |
+
+El sitio se exporta como `out/` (`output: "export"`) para publicar el mismo artefacto en Vercel y Cloudflare Pages; por eso no hay Server Actions ni rutas dinámicas, y las redirecciones y cabeceras van por plataforma.
+
+## Correr en desarrollo
+
+Requisitos: Node.js 22 o superior (`.nvmrc`) y npm.
 
 ```bash
 npm install
-cp .env.example .env.local   # ajustar valores; ver "Variables de entorno"
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Completa los valores; la plantilla está comentada. `src/lib/env.ts` las valida y hace fallar el build si falta una obligatoria.
+
+```bash
 npm run dev
 ```
 
-## Scripts
+Abre `http://localhost:3000`. En Git Bash para Windows, un valor que empieza por `/` (por ejemplo `NEXT_PUBLIC_PRIVACY_POLICY_URL=/politica/`) se convierte en una ruta de disco si lo pasas por la línea de comandos: ponlo en `.env.local` o usa `MSYS_NO_PATHCONV=1`.
 
-| Script | Qué hace |
+### Variables de entorno
+
+- Las `NEXT_PUBLIC_*` son visibles en el navegador: nunca pongas secretos en ellas.
+- `CATALOG_SOURCE`, `STRAPI_URL`, `STRAPI_API_TOKEN` y las `CMS_*` son solo de build.
+- Con `NEXT_PUBLIC_SITE_ENV=production` también son obligatorias `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_WHATSAPP_NUMBER` y `NEXT_PUBLIC_LEGACY_SITE_URL`.
+- Si defines `NEXT_PUBLIC_CONTACT_ENDPOINT`, en producción también es obligatoria `NEXT_PUBLIC_PRIVACY_POLICY_URL`. Sin endpoint, el formulario solo ofrece WhatsApp.
+- Configura las mismas variables en Vercel y Cloudflare Pages, en Production y Preview.
+
+### Catálogo
+
+`CATALOG_SOURCE` decide de dónde sale el catálogo:
+
+| Valor | Efecto |
 |---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build estático → carpeta `out/` |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
+| `static` (por defecto) | Sin `/productos/`; los CTA van a la tienda actual. |
+| `strapi` | Lee Strapi (`STRAPI_URL`, `STRAPI_API_TOKEN`). |
+| `cms` | Lee el CMS experimental (`CMS_URL`, `CMS_SITE`, `CMS_API_TOKEN`). Las fotos se copian a `public/catalogo/` antes de `dev` y `build`. |
 
-Para ver el build estático localmente: `npx serve out` (no es dependencia del proyecto).
-
-## Variables de entorno
-
-Plantilla completa y comentada en [`.env.example`](.env.example). `src/lib/env.ts` las valida y **hace fallar el build** si falta alguna obligatoria. Reglas:
-
-- Las `NEXT_PUBLIC_*` son visibles en el navegador: **nunca** poner secretos en ellas. Las del catálogo (`CATALOG_SOURCE`, `STRAPI_URL`, `STRAPI_API_TOKEN`) son solo de build.
-- Configurar las **mismas** variables en Vercel y Cloudflare Pages, en Production y Preview.
-- `NEXT_PUBLIC_SITE_ENV=production` exige además `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_WHATSAPP_NUMBER` y `NEXT_PUBLIC_LEGACY_SITE_URL`.
-- Si se define `NEXT_PUBLIC_CONTACT_ENDPOINT` (el formulario de Contáctenos envía datos), en producción también es obligatoria `NEXT_PUBLIC_PRIVACY_POLICY_URL`. Sin endpoint, el formulario solo ofrece el camino por WhatsApp.
-- En **Git Bash para Windows**, un valor que empieza por `/` (p. ej. `NEXT_PUBLIC_PRIVACY_POLICY_URL=/politica/`) se convierte en una ruta de disco al pasarlo en la línea de comandos. Use `MSYS_NO_PATHCONV=1` o configúrelo en `.env.local`/en la plataforma de despliegue.
-
-## Catálogo con Strapi (`cms/`)
-
-El CMS es un proyecto Node aparte en [`cms/`](cms/) (Strapi 5, SQLite en local). Plan, modelo y decisiones: [`docs/PLAN_STRAPI.md`](docs/PLAN_STRAPI.md).
+Para levantar Strapi en local:
 
 ```bash
-cd cms && npm install            # primera vez
-cd cms && npm run seed           # carga los 78 productos de docs/referencia/productos (idempotente)
-cd cms && npm run token:local    # token de solo lectura → .env.local (CATALOG_SOURCE=strapi)
-cd cms && npm run develop        # panel en http://localhost:1337/admin (crear el usuario admin al entrar)
-npm run build                    # con Strapi encendido: genera /productos/ en out/
+cd cms && npm install
 ```
 
-Producción: Strapi en **Render** con el Blueprint [`render.yaml`](render.yaml); paso a paso en `docs/PLAN_STRAPI.md` §9.
+```bash
+cd cms && npm run seed
+```
 
-Sin `CATALOG_SOURCE=strapi` el sitio se construye como antes (sin `/productos/`; los CTA van a la tienda actual).
+```bash
+cd cms && npm run token:local
+```
 
-## Despliegue (Vercel y Cloudflare Pages)
+```bash
+cd cms && npm run develop
+```
 
-Mismo artefacto estático (`out/`) en ambas plataformas; detalle en el plan, sección 11.
+El panel queda en `http://localhost:1337/admin`; crea el usuario admin al entrar. `token:local` escribe el token de solo lectura en `.env.local`.
+
+## Compilar
+
+Con Strapi encendido si usas `CATALOG_SOURCE=strapi`.
+
+```bash
+npm run build
+```
+
+Genera `out/`. Para verlo en local: `npx serve out` (no es dependencia del proyecto).
 
 | | Vercel | Cloudflare Pages |
 |---|---|---|
@@ -63,35 +124,45 @@ Mismo artefacto estático (`out/`) en ambas plataformas; detalle en el plan, sec
 | Build command | `npm run build` | `npm run build` |
 | Output directory | `out` | `out` |
 | Node | 22 | variable `NODE_VERSION=22` |
-| Variables | las de `.env.example` | las de `.env.example` |
 
-> Mientras no se confirme el número de WhatsApp (plan D-01), el despliegue de humo debe usar `NEXT_PUBLIC_SITE_ENV=preview`: con `production` el build falla a propósito.
+Mientras no se confirme el despliegue de producción, usa `NEXT_PUBLIC_SITE_ENV=preview`: con `production` el build falla a propósito si faltan variables. Strapi se publica en Render con [`render.yaml`](render.yaml).
 
-## Línea base técnica (medida en F1, 2026-11-04)
+### Imágenes
 
-| Dato | Valor |
-|---|---|
-| Next.js | 16.4.5 (Turbopack) |
-| React / React DOM | 19.3.0 |
-| TypeScript | ^5 |
-| Tailwind CSS | ^4 (loader `@tailwindcss/turbopack`) |
-| JS de primera carga, página vacía | 132 kB gzip en navegadores modernos (170.7 kB con el polyfill `noModule`) |
-| JS de primera carga, tras F5 | 141.9 kB (landing) · 143.1 kB (Contáctenos) |
-| Imágenes de la landing (navegador moderno, 1x) | 32.4 kB (antes de optimizar: 599 kB) |
-| Presupuesto de JS (plan §10.3) | ≤ 150 kB gzip |
-| `npm audit --omit=dev` | 0 vulnerabilidades (las moderadas reportadas por `npm audit` son de herramientas de desarrollo ESLint) |
-
-## Imágenes
-
-Los originales viven en `assets-src/images/`; lo que se sirve (AVIF + WebP + respaldo, varios anchos) está en `public/images/` y se genera con un script puntual. `sharp` **no** es dependencia del proyecto:
+Los originales están en `assets-src/images/` y lo que se sirve está en `public/images/`. `sharp` no es dependencia del proyecto:
 
 ```bash
 npm install --no-save sharp
+```
+
+```bash
 node scripts/optimize-images.mjs
 ```
 
-El script también regenera `src/content/images.generated.json`, que consume `src/content/media.ts`. Los archivos generados se versionan: el build no necesita `sharp`.
+También regenera `src/content/images.generated.json`. Los archivos generados se versionan, así que el build no necesita `sharp`.
 
 ## Estructura
 
-Ver plan, sección 8.2. Resumen: `src/app` (rutas finas), `src/components` (ui, layout, media, motion, icons), `src/features` (home, contact), `src/content` (texto y datos de negocio), `src/domain` (tipos), `src/lib` (env, whatsapp, seo, catalog, integrations).
+```
+src/
+├── app/            Rutas finas: /, /contactenos, /productos, 404, sitemap, robots
+├── components/     ui, layout, media, motion e icons reutilizables
+├── features/       home, contact y catalog
+├── content/        Textos y datos de negocio (contacto solo en site.ts)
+├── domain/         Tipos del catálogo
+└── lib/            env, whatsapp, seo, catalog (strapi y cms), integrations
+cms/                Strapi 5, proyecto Node aparte
+docs/               Plan, Strapi, CMS experimental y fuentes de contenido
+scripts/            Imágenes y sincronización del catálogo
+assets-src/         Imágenes originales
+```
+
+## Documentación
+
+- [`docs/PLAN_DESARROLLO.md`](docs/PLAN_DESARROLLO.md): diseño, arquitectura, roadmap y decisiones abiertas. Es la fuente de verdad.
+- [`docs/PLAN_STRAPI.md`](docs/PLAN_STRAPI.md): modelo del catálogo, Strapi y despliegue en Render.
+- [`docs/CMS_EXPERIMENTAL.md`](docs/CMS_EXPERIMENTAL.md): estructura del catálogo y archivo de importación para el CMS de prueba.
+- [`docs/activos-provisionales.md`](docs/activos-provisionales.md): procedencia de las imágenes provisionales.
+- [`AGENTS.md`](AGENTS.md): reglas para agentes de código.
+- [`DESIGN.md`](DESIGN.md) y [`PRODUCT.md`](PRODUCT.md): sistema de diseño y brief de producto.
+- [`cms/README.md`](cms/README.md): el proyecto Strapi.
